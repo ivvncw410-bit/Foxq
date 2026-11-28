@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>暗夜狼人殺 | 廣東話 AI 互動版</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #eab308;
+      --gold-light: #fef08a;
+      --night-bg: radial-gradient(circle at 50% 30%, #1e1b4b 0%, #090717 65%, #020108 100%);
+      --day-bg: radial-gradient(circle at 50% 25%, #3b2d4a 0%, #1e1a2e 60%, #0f0d1a 100%);
+    }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background: #090717;
+      color: #f3f4f6;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-cinzel {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* 日夜動態背景 */
+    .theme-night {
+      background: var(--night-bg);
+      transition: background 1.2s ease;
+    }
+    .theme-day {
+      background: var(--day-bg);
+      transition: background 1.2s ease;
+    }
+
+    /* 星空與月光特效 */
+    .stars-layer {
+      background-image: 
+        radial-gradient(1.5px 1.5px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(1px 1px at 40px 70px, #fef08a, rgba(0,0,0,0)),
+        radial-gradient(1.5px 1.5px at 90px 40px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 160px 120px, #c7d2fe, rgba(0,0,0,0)),
+        radial-gradient(1px 1px at 230px 80px, #ffffff, rgba(0,0,0,0));
+      background-repeat: repeat;
+      background-size: 260px 180px;
+      animation: twinkle 6s infinite alternate;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.35; }
+      100% { opacity: 0.85; }
+    }
+
+    /* 哥德式金邊卡片 */
+    .gothic-panel {
+      background: linear-gradient(145deg, rgba(24, 21, 48, 0.92), rgba(12, 10, 26, 0.96));
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      box-shadow: 0 10px 35px -5px rgba(0, 0, 0, 0.8), inset 0 0 15px rgba(234, 179, 8, 0.08);
+      backdrop-filter: blur(10px);
+    }
+
+    .gold-border-glow {
+      border: 1.5px solid #eab308;
+      box-shadow: 0 0 18px rgba(234, 179, 8, 0.45), inset 0 0 10px rgba(234, 179, 8, 0.2);
+    }
+
+    /* 玩家圓桌座位發光效果 */
+    .seat-speaking {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.75), inset 0 0 12px rgba(56, 189, 248, 0.3) !important;
+      transform: translate(-50%, -50%) scale(1.08) !important;
+      z-index: 30;
+    }
+
+    .seat-selected {
+      border-color: #ef4444 !important;
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.85) !important;
+      transform: translate(-50%, -50%) scale(1.06) !important;
+    }
+
+    .seat-dead {
+      filter: grayscale(100%) brightness(0.5);
+      opacity: 0.75;
+    }
+
+    /* 底牌翻轉 3D 動畫 */
+    .card-flip-container {
+      perspective: 1000px;
+    }
+    .card-flip-inner {
+      transition: transform 0.65s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+    .card-flipped {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      backface-visibility: hidden;
+    }
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 13, 30, 0.6);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(234, 179, 8, 0.4);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(234, 179, 8, 0.7);
+    }
+
+    /* 氣泡彈出動畫 */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.85) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    /* 月亮/太陽呼吸燈 */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="theme-night min-h-screen flex flex-col">
+
+  <!-- 背景星空層 -->
+  <div id="stars-bg" class="fixed inset-0 stars-layer pointer-events-none z-0"></div>
+
+  <!-- 頂部導航欄 -->
+  <header class="relative z-20 px-4 py-2.5 border-b border-yellow-500/20 bg-slate-950/75 backdrop-blur-md flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-full bg-gradient-to-br from-yellow-500 to-amber-700 flex items-center justify-center shadow-lg shadow-yellow-500/20">
+        <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2L9 7L4 5L6 12C6 16.5 8.5 20 12 22C15.5 20 18 16.5 18 12L20 5L15 7L12 2ZM9.5 11.5C10.3 11.5 11 12.2 11 13C11 13.8 10.3 14.5 9.5 14.5C8.7 14.5 8 13.8 8 13C8 12.2 8.7 11.5 9.5 11.5ZM14.5 11.5C15.3 11.5 16 12.2 16 13C16 13.8 15.3 14.5 14.5 14.5C13.7 14.5 13 13.8 13 13C13 12.2 13.7 11.5 14.5 11.5Z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg font-black tracking-wider text-yellow-400 flex items-center gap-2">
+          暗夜狼人殺
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-yellow-500/15 text-yellow-300 border border-yellow-500/30">廣東話 AI 版</span>
+        </h1>
+      </div>
+    </div>
+
+    <!-- 遊戲狀態指示器 (進入遊戲後顯示) -->
+    <div id="top-status-bar" class="hidden items-center gap-2 sm:gap-4">
+      <div id="phase-badge" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-950/90 border border-indigo-400/40 text-xs sm:text-sm font-bold text-indigo-200 shadow">
+        <span id="phase-icon">🌙</span>
+        <span id="phase-text">第 1 天 · 夜晚</span>
+      </div>
+      <div class="hidden md:flex items-center gap-2 text-xs bg-slate-900/90 px-3 py-1.5 rounded-full border border-slate-700">
+        <span class="text-emerald-400 font-bold">存活: <span id="alive-count">6</span></span>
+        <span class="text-slate-600">|</span>
+        <span class="text-slate-400">板子: <span id="board-name-display">6人速推局</span></span>
+      </div>
+    </div>
+
+    <!-- 右側控制按鈕 -->
+    <div class="flex items-center gap-2">
+      <button id="btn-rules" onclick="toggleRulesModal(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 text-xs text-slate-200 transition flex items-center gap-1">
+        <span>📜</span><span class="hidden sm:inline">板子規則</span>
+      </button>
+      <button id="btn-sound" onclick="toggleMute()" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 text-yellow-400 transition" title="開關音效">
+        <span id="sound-icon">🔊</span>
+      </button>
+      <button id="btn-restart-top" onclick="confirmReturnLobby()" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-xs text-rose-200 transition">
+        重開
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 1. 開局設定畫面 (LOBBY) ==================== -->
+  <main id="lobby-screen" class="relative z-10 flex-1 flex items-center justify-center p-4">
+    <div class="gothic-panel w-full max-w-2xl rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+      <!-- 裝飾角落 -->
+      <div class="absolute top-0 left-0 w-16 h-16 border-t-2 border-l-2 border-yellow-500/40 rounded-tl-2xl pointer-events-none"></div>
+      <div class="absolute bottom-0 right-0 w-16 h-16 border-b-2 border-r-2 border-yellow-500/40 rounded-br-2xl pointer-events-none"></div>
+
+      <div class="text-center mb-6">
+        <div class="inline-block p-3 rounded-full bg-yellow-500/10 border border-yellow-500/30 mb-3 animate-float">
+          <svg class="w-12 h-12 text-yellow-400" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/>
+            <path d="M38 14C28.0589 14 20 22.0589 20 32C20 41.9411 28.0589 50 38 50C41.5 50 44.7 49 47.4 47.2C40.5 46.2 35 40.2 35 33C35 25.8 40.5 19.8 47.4 18.8C44.7 17 41.5 14 38 14Z" fill="currentColor"/>
+          </svg>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-yellow-400 to-amber-500 tracking-wide">
+          月圓之夜 · 誰是真兇？
+        </h2>
+        <p class="text-slate-400 text-xs sm:text-sm mt-1.5">與多位性格迥異嘅地道廣東話 AI 玩家同台飆戲、邏輯推理！</p>
+      </div>
+
+      <div class="space-y-5">
+        <!-- 玩家暱稱 -->
+        <div>
+          <label class="block text-xs font-bold text-yellow-400/90 uppercase tracking-wider mb-1.5">你嘅玩家暱稱</label>
+          <input id="player-name-input" type="text" maxlength="10" value="阿神" placeholder="輸入暱稱 (例如: 旺角金水王)"
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-yellow-500/30 focus:border-yellow-400 focus:outline-none text-white text-sm font-medium transition" />
+        </div>
+
+        <!-- 選擇板子 -->
+        <div>
+          <label class="block text-xs font-bold text-yellow-400/90 uppercase tracking-wider mb-2">選擇遊戲板子（屠邊規則）</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- 6人局 -->
+            <div id="mode-card-6" onclick="selectMode(6)" class="cursor-pointer rounded-xl p-4 bg-slate-900/80 border-2 border-yellow-400 shadow-lg shadow-yellow-500/10 transition relative">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-black text-base text-yellow-300">⚡ 6人速推局</span>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-300 font-bold">推薦新手</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed mb-2">節奏明快，無警長，純粹邏輯交鋒。</p>
+              <div class="flex flex-wrap gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded bg-rose-950/90 text-rose-300 border border-rose-500/30">2 狼人</span>
+                <span class="px-2 py-0.5 rounded bg-sky-950/90 text-sky-300 border border-sky-500/30">1 預言家</span>
+                <span class="px-2 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-500/30">1 守衛</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-500/30">2 平民</span>
+              </div>
+            </div>
+
+            <!-- 9人局 -->
+            <div id="mode-card-9" onclick="selectMode(9)" class="cursor-pointer rounded-xl p-4 bg-slate-900/60 border border-slate-700 hover:border-yellow-500/50 transition relative">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-black text-base text-slate-200">🔥 9人標準局</span>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold">經典神職</span>
+              </div>
+              <p class="text-xs text-slate-400 leading-relaxed mb-2">女巫雙藥博弈、獵人開槍帶人，局勢千變萬化。</p>
+              <div class="flex flex-wrap gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded bg-rose-950/90 text-rose-300 border border-rose-500/30">3 狼人</span>
+                <span class="px-2 py-0.5 rounded bg-sky-950/90 text-sky-300 border border-sky-500/30">1 預言家</span>
+                <span class="px-2 py-0.5 rounded bg-purple-950/90 text-purple-300 border border-purple-500/30">1 女巫</span>
+                <span class="px-2 py-0.5 rounded bg-orange-950/90 text-orange-300 border border-orange-500/30">1 獵人</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-500/30">3 平民</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 座位選擇 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-yellow-400/90 uppercase tracking-wider">選擇座位號碼</label>
+            <span id="seat-hint" class="text-xs text-slate-400">目前：隨機分配座位</span>
+          </div>
+          <div id="seat-selector-grid" class="grid grid-cols-5 sm:grid-cols-7 gap-2">
+            <!-- 動態生成按鈕 -->
+          </div>
+        </div>
+
+        <!-- 開始按鈕 -->
+        <div class="pt-2">
+          <button onclick="startNewGame()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-600 hover:from-yellow-400 hover:to-amber-400 text-slate-950 font-black text-base tracking-widest shadow-lg shadow-yellow-500/30 transform active:scale-[0.99] transition flex items-center justify-center gap-2">
+            <span>🌙 天黑請閉眼 · 立即開局</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 2. 主遊戲圓桌畫面 (GAME ARENA) ==================== -->
+  <main id="game-screen" class="hidden relative z-10 flex-1 flex flex-col lg:flex-row max-w-[1440px] w-full mx-auto p-2 sm:p-4 gap-3 overflow-hidden">
+    
+    <!-- 左/中區域：圓桌視覺區 + 互動操作面板 -->
+    <div class="flex-1 flex flex-col gap-3 min-w-0">
+      
+      <!-- 頂部資訊欄：玩家底牌卡 + 局勢橫幅 -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+        
+        <!-- 玩家底牌翻轉卡 (佔 4 欄) -->
+        <div class="md:col-span-5 lg:col-span-4 card-flip-container h-28 cursor-pointer" onclick="toggleMyRoleCard()" title="點擊翻開或隱藏底牌">
+          <div id="my-role-card-inner" class="card-flip-inner relative w-full h-full">
+            <!-- 正面 (顯示底牌) -->
+            <div id="my-role-front" class="card-face absolute inset-0 gothic-panel rounded-xl p-3 flex items-center gap-3 border-yellow-500/50">
+              <div id="my-role-svg" class="w-14 h-14 rounded-xl bg-slate-900 border border-yellow-500/40 flex items-center justify-center shrink-0">
+                <!-- SVG 動態插入 -->
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] text-yellow-400/80 font-bold">你的底牌 (點擊隱藏)</span>
+                  <span id="my-seat-badge" class="text-xs font-black px-2 py-0.5 rounded bg-yellow-500 text-slate-950">1號</span>
+                </div>
+                <div id="my-role-title" class="text-lg font-black text-white truncate">預言家</div>
+                <p id="my-role-desc" class="text-[11px] text-slate-300 line-clamp-2 leading-tight mt-0.5">每晚可查驗一名玩家嘅真實陣營。</p>
+              </div>
+            </div>
+
+            <!-- 背面 (防偷窺卡背) -->
+            <div class="card-face card-back absolute inset-0 gothic-panel rounded-xl p-3 flex flex-col items-center justify-center border-indigo-400/40 bg-gradient-to-br from-indigo-950 to-slate-950">
+              <div class="text-2xl mb-1">👁️‍🗨️</div>
+              <div class="text-xs font-bold text-indigo-200">底牌已隱藏（點擊翻開查看）</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 系統廣播 / 階段引導橫幅 (佔 8 欄) -->
+        <div class="md:col-span-7 lg:col-span-8 gothic-panel rounded-xl p-3.5 flex flex-col justify-between border-indigo-400/30">
+          <div class="flex items-center justify-between gap-2">
+            <span id="narrator-tag" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+              🎙️ 法官廣播
+            </span>
+            <span id="sub-phase-hint" class="text-xs text-slate-400 font-medium">請留意場上動態</span>
+          </div>
+          <p id="narrator-message" class="text-sm sm:text-base font-bold text-white my-1.5 leading-snug">
+            天黑請閉眼，所有玩家請確認自己嘅底牌...
+          </p>
+          <div id="teammate-banner" class="hidden text-xs text-rose-300 bg-rose-950/70 px-2.5 py-1 rounded-lg border border-rose-500/30">
+            🐺 狼隊友：<span id="teammate-names" class="font-bold"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中央圓桌區域 -->
+      <div class="gothic-panel rounded-2xl relative flex-1 min-h-[370px] sm:min-h-[430px] flex items-center justify-center overflow-hidden p-2">
+        
+        <!-- 圓桌本體裝飾 -->
+        <div class="w-[62%] h-[62%] max-w-[330px] max-h-[330px] rounded-full border-2 border-yellow-500/25 bg-gradient-to-b from-indigo-950/50 to-slate-950/80 shadow-[0_0_60px_rgba(30,27,75,0.9)] flex flex-col items-center justify-center relative pointer-events-none">
+          <div class="w-[86%] h-[86%] rounded-full border border-dashed border-yellow-500/20 flex flex-col items-center justify-center text-center p-4">
+            <div id="center-table-icon" class="text-3xl sm:text-4xl mb-1.5 animate-float">🌙</div>
+            <div id="center-table-title" class="font-cinzel text-sm sm:text-base font-bold text-yellow-400/90 tracking-widest">NIGHT PHASE</div>
+            <div id="center-table-sub" class="text-xs text-slate-400 mt-1 max-w-[180px]">月黑風高，暗流湧動</div>
+          </div>
+        </div>
+
+        <!-- 動態氣泡浮層 (顯示最近發言) -->
+        <div id="speech-bubble-overlay" class="hidden absolute z-40 max-w-[270px] sm:max-w-[340px] bg-slate-900/95 border-2 border-sky-400 rounded-2xl p-3 shadow-2xl shadow-sky-500/20 animate-pop pointer-events-none">
+          <div class="flex items-center gap-2 mb-1">
+            <span id="bubble-speaker-num" class="text-xs font-black px-1.5 py-0.5 rounded bg-sky-500 text-slate-950">2號</span>
+            <span id="bubble-speaker-name" class="text-xs font-bold text-sky-300">AI 玩家</span>
+          </div>
+          <p id="bubble-text" class="text-xs sm:text-sm text-white leading-relaxed"></p>
+        </div>
+
+        <!-- 玩家座位容器 (透過 JS 計算圓周座標放置) -->
+        <div id="round-table-seats" class="absolute inset-0">
+          <!-- 動態產生玩家卡片 -->
+        </div>
+      </div>
+
+      <!-- 底部互動操作控制台 (隨階段切換內容) -->
+      <div id="action-console" class="gothic-panel rounded-2xl p-3.5 sm:p-4 border-yellow-500/40 min-h-[125px] flex flex-col justify-center">
+        <!-- 動態渲染不同階段的控制項 -->
+        <div id="console-content" class="w-full"></div>
+      </div>
+    </div>
+
+    <!-- 右側區域：遊戲日誌 / 筆記本與身份標記 -->
+    <aside class="w-full lg:w-80 xl:w-96 gothic-panel rounded-2xl flex flex-col h-[340px] lg:h-auto overflow-hidden shrink-0">
+      <!-- 分頁切換 Tab -->
+      <div class="flex border-b border-yellow-500/20 bg-slate-950/60">
+        <button id="tab-btn-log" onclick="switchRightTab('log')" class="flex-1 py-2.5 text-xs font-black text-yellow-400 border-b-2 border-yellow-400 transition">
+          📜 實時發言與日誌
+        </button>
+        <button id="tab-btn-notes" onclick="switchRightTab('notes')" class="flex-1 py-2.5 text-xs font-bold text-slate-400 hover:text-slate-200 transition">
+          🏷️ 身份筆記標記
+        </button>
+      </div>
+
+      <!-- 分頁 1: 遊戲日誌 -->
+      <div id="tab-panel-log" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
+        <!-- 日誌內容動態新增 -->
+      </div>
+
+      <!-- 分頁 2: 玩家身份筆記本 -->
+      <div id="tab-panel-notes" class="hidden flex-1 overflow-y-auto p-3 space-y-2">
+        <p class="text-[11px] text-slate-400 mb-2">點擊標籤幫場上玩家做記號（僅你自己可見，方便推理）：</p>
+        <div id="player-notes-list" class="space-y-2">
+          <!-- 動態生成筆記列 -->
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- ==================== 3. 遊戲結算畫面 MODAL ==================== -->
+  <div id="gameover-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="gothic-panel w-full max-w-2xl rounded-2xl p-6 sm:p-8 border-2 border-yellow-400 shadow-2xl animate-pop max-h-[90vh] overflow-y-auto">
+      <div class="text-center mb-5">
+        <div id="winner-trophy" class="text-5xl mb-2">🏆</div>
+        <h2 id="winner-title" class="text-2xl sm:text-3xl font-black text-yellow-400">好人陣營勝利！</h2>
+        <p id="winner-reason" class="text-sm text-slate-300 mt-1">所有狼人已被放逐出局，村莊恢復和平。</p>
+      </div>
+
+      <!-- MVP 亮點 -->
+      <div id="mvp-box" class="mb-5 p-3.5 rounded-xl bg-gradient-to-r from-yellow-500/15 via-amber-500/20 to-yellow-500/15 border border-yellow-500/40 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">👑</span>
+          <div>
+            <div class="text-[11px] text-yellow-300 font-bold uppercase">本局最佳表現 (MVP)</div>
+            <div id="mvp-player-name" class="text-base font-black text-white">1號 阿神 (預言家)</div>
+          </div>
+        </div>
+        <span id="mvp-desc" class="text-xs text-yellow-200/90 text-right max-w-[180px]">精準查殺，帶領好人走向勝利！</span>
+      </div>
+
+      <!-- 全場底牌揭曉 -->
+      <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">全場玩家真實身份揭曉</h3>
+      <div id="final-roles-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-6">
+        <!-- 動態生成 -->
+      </div>
+
+      <div class="flex gap-3">
+        <button onclick="closeGameOverModal()" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
+          查看日誌復盤
+        </button>
+        <button onclick="returnToLobby()" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-slate-950 font-black text-sm shadow-lg transition">
+          再玩一局
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. 板子規則說明 MODAL ==================== -->
+  <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="gothic-panel w-full max-w-lg rounded-2xl p-6 relative animate-pop max-h-[85vh] overflow-y-auto">
+      <button onclick="toggleRulesModal(false)" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+      <h3 class="text-xl font-black text-yellow-400 mb-3">📜 遊戲規則與角色說明</h3>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700">
+          <div class="font-bold text-yellow-300 mb-1">⚔️ 勝負條件（屠邊規則）</div>
+          <p>• <span class="text-emerald-400 font-bold">好人陣營</span>：放逐所有狼人即可獲勝。</p>
+          <p>• <span class="text-rose-400 font-bold">狼人陣營</span>：殺光所有「神職」或殺光所有「平民」即可獲勝。</p>
+        </div>
+        <div class="space-y-2">
+          <p><span class="text-rose-400 font-bold">🐺 狼人：</span>每晚與隊友商議襲擊一名玩家。白天可偽裝身份（例如「悍跳」預言家）誤導好人。</p>
+          <p><span class="text-sky-400 font-bold">🔮 預言家：</span>每晚可查驗一名玩家，得知其為「好人（金水）」或「狼人（查殺）」。</p>
+          <p><span class="text-amber-400 font-bold">🛡️ 守衛（6人局）：</span>每晚可守護一名玩家免受狼人襲擊（不可連續兩晚守同一人）。</p>
+          <p><span class="text-purple-400 font-bold">🧪 女巫（9人局）：</span>擁有一瓶解藥（救起當晚被刀者，首夜可自救）和一瓶毒藥（毒殺一人）。每晚最多用一瓶藥。</p>
+          <p><span class="text-orange-400 font-bold">🔫 獵人（9人局）：</span>被狼人殺害或白天被投票放逐時，可開槍帶走場上一名玩家（被女巫毒殺則無法開槍）。</p>
+          <p><span class="text-emerald-400 font-bold">🧑‍🌾 平民：</span>無特殊技能，靠白天細心聆聽發言、邏輯推理找出狼人並投票放逐。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自訂確認提示框 (取代 confirm/alert) -->
+  <div id="custom-confirm-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="gothic-panel w-full max-w-sm rounded-2xl p-5 text-center animate-pop">
+      <div class="text-3xl mb-2">⚠️</div>
+      <h4 class="text-base font-black text-white mb-1">確定要結束目前對局？</h4>
+      <p class="text-xs text-slate-400 mb-4">返回大廳將會重置目前遊戲進度。</p>
+      <div class="flex gap-2.5">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">繼續遊戲</button>
+        <button onclick="returnToLobby()" class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white">返回大廳</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. Web Audio API 音效合成系統 (無需外部檔案)
+       ========================================================================== */
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      playTone(freq, type, duration, vol = 0.15, slideFreq = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          if (slideFreq) {
+            osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+          }
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+      },
+      click() { this.playTone(620, 'sine', 0.08, 0.1); },
+      flip() { this.playTone(320, 'triangle', 0.16, 0.12, 680); },
+      vote() { this.playTone(480, 'sine', 0.12, 0.12, 720); },
+      nightHowl() {
+        // 模擬低沉狼嚎與風聲
+        this.playTone(190, 'sawtooth', 0.9, 0.08, 310);
+        setTimeout(() => this.playTone(310, 'sine', 1.1, 0.1, 165), 350);
+      },
+      dayBell() {
+        // 清脆晨鐘聲
+        this.playTone(523.25, 'sine', 1.2, 0.16);
+        setTimeout(() => this.playTone(659.25, 'sine', 1.2, 0.14), 180);
+        setTimeout(() => this.playTone(783.99, 'sine', 1.5, 0.12), 360);
+      },
+      death() {
+        this.playTone(160, 'sawtooth', 0.6, 0.14, 75);
+      },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, 'triangle', 0.5, 0.15), i * 140);
+        });
+      }
+    };
+
+    function toggleMute() {
+      SoundFX.muted = !SoundFX.muted;
+      document.getElementById('sound-icon').textContent = SoundFX.muted ? '🔇' : '🔊';
+      if (!SoundFX.muted) SoundFX.click();
+    }
+
+    /* ==========================================================================
+       2. 遊戲核心資料定義與精緻 SVG 圖示
+       ========================================================================== */
+    const ROLE_META = {
+      werewolf: {
+        id: 'werewolf',
+        name: '狼人',
+        camp: 'wolf',
+        color: 'text-rose-400',
+        bgBadge: 'bg-rose-950 text-rose-300 border-rose-500/40',
+        desc: '每晚與狼隊友共同襲擊一名玩家，白天偽裝身份混淆視聽。',
+        svg: `<svg viewBox="0 0 64 64" class="w-10 h-10 text-rose-500" fill="currentColor">
+                <path d="M14 10L22 24H42L50 10L54 32C54 45 44 54 32 54C20 54 10 45 10 32L14 10Z" fill-opacity="0.25" stroke="currentColor" stroke-width="2.5"/>
+                <polygon points="22,32 28,35 23,37" fill="#fef08a"/>
+                <polygon points="42,32 36,35 41,37" fill="#fef08a"/>
+                <path d="M26 44L32 40L38 44L35 48H29L26 44Z"/>
+              </svg>`
+      },
+      seer: {
+        id: 'seer',
+        name: '預言家',
+        camp: 'good',
+        color: 'text-sky-400',
+        bgBadge: 'bg-sky-950 text-sky-300 border-sky-500/40',
+        desc: '每晚可查驗一名玩家，得知其為「好人」或「狼人」。',
+        svg: `<svg viewBox="0 0 64 64" class="w-10 h-10 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="32" cy="28" r="16" fill="currentColor" fill-opacity="0.2"/>
+                <path d="M24 26C26 22 30 20 34 21" stroke="#fef08a" stroke-linecap="round"/>
+                <path d="M18 48H46L42 42H22L18 48Z" fill="currentColor" fill-opacity="0.4"/>
+                <circle cx="32" cy="28" r="4" fill="#fef08a"/>
+              </svg>`
+      },
+      witch: {
+        id: 'witch',
+        name: '女巫',
+        camp: 'good',
+        color: 'text-purple-400',
+        bgBadge: 'bg-purple-950 text-purple-300 border-purple-500/40',
+        desc: '擁有一瓶解藥與一瓶毒藥，首夜可自救，每晚最多用一瓶。',
+        svg: `<svg viewBox="0 0 64 64" class="w-10 h-10 text-purple-400" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M26 14H38V22L46 36C48 42 44 50 32 50C20 50 16 42 18 36L26 22V14Z" fill="currentColor" fill-opacity="0.25"/>
+                <path d="M20 38C25 35 39 41 44 38" stroke="#a855f7"/>
+                <circle cx="30" cy="43" r="2" fill="#fef08a"/>
+                <circle cx="37" cy="33" r="1.5" fill="#fef08a"/>
+              </svg>`
+      },
+      guard: {
+        id: 'guard',
+        name: '守衛',
+        camp: 'good',
+        color: 'text-amber-400',
+        bgBadge: 'bg-amber-950 text-amber-300 border-amber-500/40',
+        desc: '每晚可守護一名玩家免受狼刀（不可連續兩晚守同一人）。',
+        svg: `<svg viewBox="0 0 64 64" class="w-10 h-10 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M32 10L50 18V32C50 44 41 51 32 55C23 51 14 44 14 32V18L32 10Z" fill="currentColor" fill-opacity="0.25"/>
+                <path d="M32 18V46M21 30H43" stroke="#fef08a" stroke-width="2.5"/>
+              </svg>`
+      },
+      hunter: {
+        id: 'hunter',
+        name: '獵人',
+        camp: 'good',
+        color: 'text-orange-400',
+        bgBadge: 'bg-orange-950 text-orange-300 border-orange-500/40',
+        desc: '被狼殺或被投票放逐出局時，可開槍帶走一名玩家（被毒除外）。',
+        svg: `<svg viewBox="0 0 64 64" class="w-10 h-10 text-orange-400" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="32" cy="32" r="18" fill="currentColor" fill-opacity="0.2"/>
+                <circle cx="32" cy="32" r="7"/>
+                <path d="M32 8V20M32 44V56M8 32H20M44 32H56" stroke="#fef08a" stroke-width="2.5"/>
+              </svg>`
+      },
+      villager: {
+        id: 'villager',
+        name: '平民',
+        camp: 'good',
+        color: 'text-emerald-400',
+        bgBadge: 'bg-emerald-950 text-emerald-300 border-emerald-500/40',
+        desc: '無夜間技能，依靠白天發言推理同投票放逐所有狼人。',
+        svg: `<svg viewBox="0 0 64 64" class="w-10 h-10 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="32" cy="22" r="10" fill="currentColor" fill-opacity="0.25"/>
+                <path d="M16 50C16 40 23 35 32 35C41 35 48 40 48 50" fill="currentColor" fill-opacity="0.25"/>
+              </svg>`
+      }
+    };
+
+    // AI 玩家池 (廣東話地道名 + 性格標籤 + 頭像主色)
+    const AI_PERSONAS = [
+      { name: '旺角阿傑', style: '激進帶節奏', tagColor: 'text-rose-300 bg-rose-950/80', avatarBg: 'from-rose-600 to-amber-700', icon: '🔥' },
+      { name: '中環精算師', style: '冷靜邏輯流', tagColor: 'text-sky-300 bg-sky-950/80', avatarBg: 'from-sky-600 to-indigo-700', icon: '🧠' },
+      { name: '銅鑼灣Vivi', style: '直覺敏銳型', tagColor: 'text-purple-300 bg-purple-950/80', avatarBg: 'from-purple-600 to-pink-700', icon: '✨' },
+      { name: '深水埗明哥', style: '老江湖穩重', tagColor: 'text-amber-300 bg-amber-950/80', avatarBg: 'from-amber-600 to-orange-800', icon: '☕' },
+      { name: '尖沙咀Kiki', style: '跟風滑水型', tagColor: 'text-emerald-300 bg-emerald-950/80', avatarBg: 'from-emerald-600 to-teal-800', icon: '🫧' },
+      { name: '九龍城阿豪', style: '硬剛正面派', tagColor: 'text-orange-300 bg-orange-950/80', avatarBg: 'from-orange-600 to-red-800', icon: '⚔️' },
+      { name: '沙田學霸仔', style: '細節控記筆記', tagColor: 'text-cyan-300 bg-cyan-950/80', avatarBg: 'from-cyan-600 to-blue-800', icon: '📝' },
+      { name: '西貢阿May', style: '溫和勸和派', tagColor: 'text-pink-300 bg-pink-950/80', avatarBg: 'from-pink-600 to-rose-800', icon: '🌸' }
+    ];
+
+    /* ==========================================================================
+       3. 遊戲全域狀態物件
+       ========================================================================== */
+    let lobbyConfig = {
+      playerCount: 6,
+      selectedSeat: 0 // 0 代表隨機
+    };
+
+    let gameState = {
+      active: false,
+      playerCount: 6,
+      day: 1,
+      phase: 'night', // 'night', 'day_announce', 'day_speak', 'day_vote', 'hunter_shot', 'gameover'
+      players: [], // { seat, name, isHuman, role, alive, persona, note, speaking, hasVoted, votesReceived }
+      humanSeat: 1,
+      selectedTarget: null,
+      // 夜晚暫存行動
+      nightActions: {
+        wolfTarget: null,
+        seerTarget: null,
+        seerResult: null,
+        guardTarget: null,
+        lastGuardTarget: null,
+        witchSaveUsed: false,
+        witchPoisonUsed: false,
+        witchSavedTonight: false,
+        witchPoisonTarget: null
+      },
+      // 場上公開知識庫 (供 AI 推理使用)
+      knownClaims: {
+        seerClaims: [], // { seat, checks: [{target, isWolf, day}] }
+        deadHistory: [] // { day, seat, reason }
+      },
+      speakQueue: [],
+      currentSpeakerIndex: 0,
+      votes: {}, // voterSeat -> targetSeat (0 = 棄票)
+      isPK: false,
+      pkCandidates: [],
+      timers: []
+    };
+
+    /* ==========================================================================
+       4. 大廳初始化與互動
+       ========================================================================== */
+    function initLobby() {
+      selectMode(6);
+    }
+
+    function selectMode(count) {
+      SoundFX.click();
+      lobbyConfig.playerCount = count;
+      lobbyConfig.selectedSeat = 0;
+
+      const card6 = document.getElementById('mode-card-6');
+      const card9 = document.getElementById('mode-card-9');
+
+      if (count === 6) {
+        card6.className = 'cursor-pointer rounded-xl p-4 bg-slate-900/90 border-2 border-yellow-400 shadow-lg shadow-yellow-500/15 transition relative';
+        card9.className = 'cursor-pointer rounded-xl p-4 bg-slate-900/60 border border-slate-700 hover:border-yellow-500/50 transition relative';
+      } else {
+        card9.className = 'cursor-pointer rounded-xl p-4 bg-slate-900/90 border-2 border-yellow-400 shadow-lg shadow-yellow-500/15 transition relative';
+        card6.className = 'cursor-pointer rounded-xl p-4 bg-slate-900/60 border border-slate-700 hover:border-yellow-500/50 transition relative';
+      }
+
+      renderSeatSelector();
+    }
+
+    function renderSeatSelector() {
+      const grid = document.getElementById('seat-selector-grid');
+      grid.innerHTML = '';
+
+      // 隨機座位按鈕
+      const randBtn = document.createElement('button');
+      randBtn.className = `py-2 px-2 rounded-lg text-xs font-bold border transition ${lobbyConfig.selectedSeat === 0 ? 'bg-yellow-500 text-slate-950 border-yellow-300 shadow' : 'bg-slate-900/80 text-slate-300 border-slate-700 hover:border-yellow-500/50'}`;
+      randBtn.textContent = '🎲 隨機';
+      randBtn.onclick = () => {
+        SoundFX.click();
+        lobbyConfig.selectedSeat = 0;
+        document.getElementById('seat-hint').textContent = '目前：隨機分配座位';
+        renderSeatSelector();
+      };
+      grid.appendChild(randBtn);
+
+      for (let i = 1; i <= lobbyConfig.playerCount; i++) {
+        const btn = document.createElement('button');
+        btn.className = `py-2 px-2 rounded-lg text-xs font-bold border transition ${lobbyConfig.selectedSeat === i ? 'bg-yellow-500 text-slate-950 border-yellow-300 shadow' : 'bg-slate-900/80 text-slate-300 border-slate-700 hover:border-yellow-500/50'}`;
+        btn.textContent = `${i} 號位`;
+        btn.onclick = () => {
+          SoundFX.click();
+          lobbyConfig.selectedSeat = i;
+          document.getElementById('seat-hint').textContent = `目前：已鎖定 ${i} 號座位`;
+          renderSeatSelector();
+        };
+        grid.appendChild(btn);
+      }
+    }
+
+    function toggleRulesModal(show) {
+      SoundFX.click();
+      document.getElementById('rules-modal').classList.toggle('hidden', !show);
+    }
+
+    function confirmReturnLobby() {
+      SoundFX.click();
+      document.getElementById('custom-confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      SoundFX.click();
+      document.getElementById('custom-confirm-modal').classList.add('hidden');
+    }
+
+    function returnToLobby() {
+      clearAllTimers();
+      document.getElementById('custom-confirm-modal').classList.add('hidden');
+      document.getElementById('gameover-modal').classList.add('hidden');
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('top-status-bar').classList.add('hidden');
+      document.getElementById('btn-restart-top').classList.add('hidden');
+      document.getElementById('lobby-screen').classList.remove('hidden');
+      document.body.className = 'theme-night min-h-screen flex flex-col';
+    }
+
+    function clearAllTimers() {
+      gameState.timers.forEach(id => clearTimeout(id));
+      gameState.timers = [];
+    }
+
+    function safeTimeout(fn, delay) {
+      const id = setTimeout(fn, delay);
+      gameState.timers.push(id);
+      return id;
+    }
+
+    /* ==========================================================================
+       5. 開局分配角色與建立圓桌
+       ========================================================================== */
+    function startNewGame() {
+      SoundFX.init();
+      SoundFX.nightHowl();
+      clearAllTimers();
+
+      const count = lobbyConfig.playerCount;
+      const humanName = (document.getElementById('player-name-input').value || '玩家').trim();
+      const humanSeat = lobbyConfig.selectedSeat === 0
+        ? Math.floor(Math.random() * count) + 1
+        : lobbyConfig.selectedSeat;
+
+      // 配置角色池
+      let rolePool = count === 6
+        ? ['werewolf', 'werewolf', 'seer', 'guard', 'villager', 'villager']
+        : ['werewolf', 'werewolf', 'werewolf', 'seer', 'witch', 'hunter', 'villager', 'villager', 'villager'];
+
+      // 洗牌
+      for (let i = rolePool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rolePool[i], rolePool[j]] = [rolePool[j], rolePool[i]];
+      }
+
+      // 洗牌 AI 角色形象
+      const shuffledAI = [...AI_PERSONAS].sort(() => Math.random() - 0.5);
+      let aiIdx = 0;
+
+      const players = [];
+      for (let s = 1; s <= count; s++) {
+        const isHuman = (s === humanSeat);
+        const persona = isHuman
+          ? { name: humanName, style: '人類玩家', tagColor: 'text-yellow-300 bg-yellow-950/90', avatarBg: 'from-yellow-500 to-amber-700', icon: '👑' }
+          : shuffledAI[aiIdx++];
+
+        players.push({
+          seat: s,
+          name: persona.name,
+          isHuman,
+          role: rolePool[s - 1],
+          alive: true,
+          persona,
+          note: '',
+          speaking: false,
+          votesReceived: 0
+        });
+      }
+
+      gameState = {
+        active: true,
+        playerCount: count,
+        day: 1,
+        phase: 'night',
+        players,
+        humanSeat,
+        selectedTarget: null,
+        nightActions: {
+          wolfTarget: null,
+          seerTarget: null,
+          seerResult: null,
+          guardTarget: null,
+          lastGuardTarget: null,
+          witchSaveUsed: false,
+          witchPoisonUsed: false,
+          witchSavedTonight: false,
+          witchPoisonTarget: null
+        },
+        knownClaims: {
+          seerClaims: [],
+          deadHistory: []
+        },
+        speakQueue: [],
+        currentSpeakerIndex: 0,
+        votes: {},
+        isPK: false,
+        pkCandidates: [],
+        timers: []
+      };
+
+      // 切換 UI 畫面
+      document.getElementById('lobby-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      document.getElementById('top-status-bar').classList.remove('hidden');
+      document.getElementById('top-status-bar').classList.add('flex');
+      document.getElementById('btn-restart-top').classList.remove('hidden');
+      document.getElementById('board-name-display').textContent = count === 6 ? '6人速推局' : '9人標準局';
+
+      // 初始化日誌與筆記本
+      document.getElementById('tab-panel-log').innerHTML = '';
+      renderMyRoleCard();
+      renderNotesPanel();
+      renderRoundTable();
+
+      addLog('system', `🎮 遊戲開始！本局為【${count === 6 ? '6人速推局' : '9人標準局'}】，你嘅座位係 ${humanSeat} 號。`);
+      startNightPhase();
+    }
+
+    function renderMyRoleCard() {
+      const me = gameState.players.find(p => p.isHuman);
+      const meta = ROLE_META[me.role];
+      document.getElementById('my-role-card-inner').classList.remove('card-flipped');
+      document.getElementById('my-role-svg').innerHTML = meta.svg;
+      document.getElementById('my-seat-badge').textContent = `${me.seat}號`;
+      document.getElementById('my-role-title').textContent = meta.name;
+      document.getElementById('my-role-title').className = `text-lg font-black truncate ${meta.color}`;
+      document.getElementById('my-role-desc').textContent = meta.desc;
+
+      // 如果玩家是狼人，顯示狼隊友
+      const teammateBanner = document.getElementById('teammate-banner');
+      if (me.role === 'werewolf') {
+        const mates = gameState.players.filter(p => p.role === 'werewolf' && p.seat !== me.seat);
+        document.getElementById('teammate-names').textContent = mates.map(m => `${m.seat}號 (${m.name})`).join('、');
+        teammateBanner.classList.remove('hidden');
+      } else {
+        teammateBanner.classList.add('hidden');
+      }
+    }
+
+    function toggleMyRoleCard() {
+      SoundFX.flip();
+      document.getElementById('my-role-card-inner').classList.toggle('card-flipped');
+    }
+
+    /* ==========================================================================
+       6. 圓桌座位動態渲染與座標計算
+       ========================================================================== */
+    function renderRoundTable() {
+      const container = document.getElementById('round-table-seats');
+      container.innerHTML = '';
+
+      const count = gameState.playerCount;
+      // 讓自己永遠位於圓桌正下方 (角度 90 度 = PI/2)，其他玩家順時針排列
+      const humanIndex = gameState.humanSeat - 1;
+
+      gameState.players.forEach((p, idx) => {
+        const relativeIdx = (idx - humanIndex + count) % count;
+        const angle = (Math.PI / 2) + (relativeIdx * (2 * Math.PI / count));
+        // 橢圓軌道半徑百分比，兼顧手機與桌面顯示
+        const rx = 40; // %
+        const ry = 38; // %
+        const leftPct = 50 + rx * Math.cos(angle);
+        const topPct = 50 + ry * Math.sin(angle);
+
+        const isSelected = (gameState.selectedTarget === p.seat);
+        const seatEl = document.createElement('div');
+        seatEl.id = `seat-card-${p.seat}`;
+        seatEl.style.left = `${leftPct}%`;
+        seatEl.style.top = `${topPct}%`;
+        seatEl.style.transform = 'translate(-50%, -50%)';
+
+        let borderClass = p.isHuman ? 'border-yellow-400/80' : 'border-slate-600/80';
+        if (p.speaking) borderClass = 'seat-speaking';
+        else if (isSelected) borderClass = 'seat-selected';
+
+        seatEl.className = `absolute w-24 sm:w-28 rounded-xl bg-slate-900/95 border-2 ${borderClass} ${!p.alive ? 'seat-dead' : 'cursor-pointer hover:border-yellow-400'} p-1.5 sm:p-2 shadow-xl transition-all duration-300 flex flex-col items-center text-center select-none`;
+
+        seatEl.onclick = () => handleSeatClick(p.seat);
+
+        // 標記顯示 (如果是狼隊友或在遊戲結束時顯示身份)
+        const me = gameState.players.find(pl => pl.isHuman);
+        let roleTagHtml = '';
+        if (!gameState.active || p.isHuman || (me.role === 'werewolf' && p.role === 'werewolf')) {
+          const rMeta = ROLE_META[p.role];
+          roleTagHtml = `<span class="text-[10px] font-bold px-1.5 py-0.2 rounded border ${rMeta.bgBadge} mt-0.5">${rMeta.name}</span>`;
+        } else if (p.note) {
+          roleTagHtml = `<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/40 mt-0.5">🏷️${p.note}</span>`;
+        }
+
+        seatEl.innerHTML = `
+          <!-- 號碼徽章 -->
+          <div class="absolute -top-2.5 -left-2 w-6 h-6 rounded-full ${p.isHuman ? 'bg-yellow-400 text-slate-950' : 'bg-slate-800 text-yellow-300 border border-yellow-500/50'} text-xs font-black flex items-center justify-center shadow">
+            ${p.seat}
+          </div>
+          <!-- 得票數徽章 (投票統計時顯示) -->
+          ${p.votesReceived > 0 ? `<div class="absolute -top-2.5 -right-2 px-1.5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center shadow animate-bounce">${p.votesReceived}票</div>` : ''}
+          
+          <!-- 頭像圓圈 -->
+          <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br ${p.persona.avatarBg} flex items-center justify-center text-base sm:text-lg shadow-inner mb-1 relative">
+            <span>${p.alive ? p.persona.icon : '💀'}</span>
+            ${p.speaking ? '<span class="absolute -bottom-1 -right-1 text-xs">💬</span>' : ''}
+          </div>
+
+          <!-- 玩家名稱 -->
+          <div class="text-[11px] sm:text-xs font-bold text-white truncate w-full leading-tight">
+            ${p.name}
+          </div>
+
+          <!-- 性格標籤或身份 -->
+          <div class="text-[9px] px-1.5 py-0.2 rounded mt-0.5 truncate max-w-full ${p.persona.tagColor}">
+            ${p.persona.style}
+          </div>
+          ${roleTagHtml}
+
+          <!-- 出局印章 -->
+          ${!p.alive ? '<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="px-2 py-0.5 bg-rose-950/90 border border-rose-500 text-rose-300 text-[10px] font-black rounded rotate-[-12deg]">已出局</span></div>' : ''}
+        `;
+
+        container.appendChild(seatEl);
+      });
+
+      // 更新存活人數
+      const aliveNum = gameState.players.filter(p => p.alive).length;
+      document.getElementById('alive-count').textContent = `${aliveNum}/${gameState.playerCount}`;
+    }
+
+    function handleSeatClick(seat) {
+      const target = gameState.players.find(p => p.seat === seat);
+      if (!target || !target.alive) return;
+
+      // 檢查目前階段是否需要選擇目標
+      const me = gameState.players.find(p => p.isHuman);
+      const selectablePhases = ['night_action', 'day_vote', 'hunter_shot'];
+      if (!selectablePhases.includes(gameState.phase)) return;
+
+      // 守衛不可連守同一人
+      if (gameState.phase === 'night_action' && me.role === 'guard' && seat === gameState.nightActions.lastGuardTarget) {
+        setNarrator(`⚠️ 守衛唔可以連續兩晚守護同一位玩家（${seat}號）！`);
+        return;
+      }
+
+      // 預言家不能驗自己
+      if (gameState.phase === 'night_action' && me.role === 'seer' && seat === me.seat) {
+        setNarrator(`⚠️ 預言家唔可以查驗自己！請揀其他玩家。`);
+        return;
+      }
+
+      // 獵人不能開槍射自己
+      if (gameState.phase === 'hunter_shot' && seat === me.seat) {
+        setNarrator(`⚠️ 唔可以開槍射自己！請揀場上其他存活玩家。`);
+        return;
+      }
+
+      SoundFX.click();
+      gameState.selectedTarget = (gameState.selectedTarget === seat) ? null : seat;
+      renderRoundTable();
+      updateConsoleSelectionUI();
+    }
+
+    /* ==========================================================================
+       7. 日夜視覺切換與廣播輔助
+       ========================================================================== */
+    function setDayNightVisual(isNight) {
+      if (isNight) {
+        document.body.className = 'theme-night min-h-screen flex flex-col';
+        document.getElementById('stars-bg').classList.remove('hidden');
+        document.getElementById('phase-icon').textContent = '🌙';
+        document.getElementById('phase-text').textContent = `第 ${gameState.day} 天 · 夜晚`;
+        document.getElementById('phase-badge').className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-950/90 border border-indigo-400/40 text-xs sm:text-sm font-bold text-indigo-200 shadow';
+        document.getElementById('center-table-icon').textContent = '🌙';
+        document.getElementById('center-table-title').textContent = `NIGHT ${gameState.day}`;
+        document.getElementById('center-table-sub').textContent = '月黑風高，各懷鬼胎';
+      } else {
+        document.body.className = 'theme-day min-h-screen flex flex-col';
+        document.getElementById('stars-bg').classList.add('hidden');
+        document.getElementById('phase-icon').textContent = '☀️';
+        document.getElementById('phase-text').textContent = `第 ${gameState.day} 天 · 白天`;
+        document.getElementById('phase-badge').className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-950/90 border border-amber-400/50 text-xs sm:text-sm font-bold text-amber-200 shadow';
+        document.getElementById('center-table-icon').textContent = '☀️';
+        document.getElementById('center-table-title').textContent = `DAY ${gameState.day}`;
+        document.getElementById('center-table-sub').textContent = '晨曦降臨，唇槍舌劍';
+      }
+    }
+
+    function setNarrator(msg, subHint = '') {
+      document.getElementById('narrator-message').textContent = msg;
+      if (subHint) document.getElementById('sub-phase-hint').textContent = subHint;
+    }
+
+    function hideSpeechBubble() {
+      document.getElementById('speech-bubble-overlay').classList.add('hidden');
+      gameState.players.forEach(p => p.speaking = false);
+      renderRoundTable();
+    }
+
+    function showSpeechBubble(seat, text) {
+      const player = gameState.players.find(p => p.seat === seat);
+      if (!player) return;
+
+      gameState.players.forEach(p => p.speaking = (p.seat === seat));
+      renderRoundTable();
+
+      const bubble = document.getElementById('speech-bubble-overlay');
+      document.getElementById('bubble-speaker-num').textContent = `${seat}號`;
+      document.getElementById('bubble-speaker-name').textContent = `${player.name} (${player.persona.style})`;
+      document.getElementById('bubble-text').textContent = text;
+
+      // 定位在圓桌中央偏上方，確保不遮擋發言者頭像
+      bubble.style.left = '50%';
+      bubble.style.top = '48%';
+      bubble.style.transform = 'translate(-50%, -50%)';
+      bubble.classList.remove('hidden');
+    }
+
+    /* ==========================================================================
+       8. 夜晚階段流程 (人類技能 + AI 策略)
+       ========================================================================== */
+    function startNightPhase() {
+      hideSpeechBubble();
+      setDayNightVisual(true);
+      gameState.selectedTarget = null;
+      gameState.players.forEach(p => p.votesReceived = 0);
+      renderRoundTable();
+
+      // 重置當晚行動
+      gameState.nightActions.wolfTarget = null;
+      gameState.nightActions.seerTarget = null;
+      gameState.nightActions.seerResult = null;
+      gameState.nightActions.guardTarget = null;
+      gameState.nightActions.witchSavedTonight = false;
+      gameState.nightActions.witchPoisonTarget = null;
+
+      addLog('phase', `🌙 ─── 第 ${gameState.day} 天 · 夜晚降臨 ───`);
+
+      const me = gameState.players.find(p => p.isHuman);
+
+      // 若玩家已出局，觀戰模式自動快進夜晚
+      if (!me.alive) {
+        gameState.phase = 'night_wait';
+        setNarrator('你已出局，正在上帝視角觀戰夜晚行動...', '觀戰模式');
+        renderConsoleMessage('💀 你已出局，靜待天亮公布昨夜結果...');
+        safeTimeout(() => resolveAllAINightActions(), 2000);
+        return;
+      }
+
+      // 根據人類玩家身份決定夜晚操作
+      if (me.role === 'villager' || me.role === 'hunter') {
+        gameState.phase = 'night_wait';
+        setNarrator('天黑請閉眼，你今晚無需進行任何行動，請靜待天亮...', '等待其他角色行動');
+        renderConsoleMessage(`
+          <div class="flex items-center justify-between">
+            <div class="text-xs sm:text-sm text-indigo-200">🌌 你係 <span class="font-bold text-yellow-300">${ROLE_META[me.role].name}</span>，夜晚好好休息，準備聽朝發言推理！</div>
+            <button onclick="resolveAllAINightActions()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0 transition">
+              快進至天亮 ⏭️
+            </button>
+          </div>
+        `);
+        safeTimeout(() => {
+          if (gameState.phase === 'night_wait') resolveAllAINightActions();
+        }, 2800);
+      } else if (me.role === 'witch') {
+        // 女巫需要先知道狼人刀邊個，所以先計算 AI 狼人刀法
+        computeAIWolfKill();
+        renderHumanWitchConsole();
+      } else {
+        // 狼人、預言家、守衛直接選目標
+        gameState.phase = 'night_action';
+        renderHumanNightTargetConsole(me.role);
+      }
+    }
+
+    function renderHumanNightTargetConsole(role) {
+      const me = gameState.players.find(p => p.isHuman);
+      let prompt = '';
+      let btnText = '';
+      let hintExtra = '';
+
+      if (role === 'werewolf') {
+        const aliveWolves = gameState.players.filter(p => p.alive && p.role === 'werewolf' && !p.isHuman);
+        const goodTargets = gameState.players.filter(p => p.alive && p.role !== 'werewolf');
+        const suggested = goodTargets[Math.floor(Math.random() * goodTargets.length)];
+        hintExtra = aliveWolves.length > 0
+          ? `（隊友 ${aliveWolves[0].seat}號 暗號建議刀 ${suggested.seat}號）`
+          : '（目前僅存你一隻狼人）';
+        prompt = `🐺 狼人請睜眼！請點擊圓桌上嘅玩家頭像選擇今晚刀殺目標 ${hintExtra}`;
+        btnText = '確認刀殺目標';
+      } else if (role === 'seer') {
+        prompt = '🔮 預言家請睜眼！請點擊圓桌上嘅玩家頭像查驗佢嘅真實身份：';
+        btnText = '確認查驗';
+      } else if (role === 'guard') {
+        const lastG = gameState.nightActions.lastGuardTarget;
+        hintExtra = lastG ? `（昨晚已守 ${lastG}號，今晚不可連守）` : '（可守護自己或任何玩家）';
+        prompt = `🛡️ 守衛請睜眼！請點擊圓桌上嘅玩家頭像進行守護 ${hintExtra}`;
+        btnText = '確認守護';
+      }
+
+      setNarrator(prompt, '點擊圓桌頭像選擇目標');
+      renderConsoleMessage(`
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm text-slate-200">
+            已選目標：<span id="console-selected-label" class="font-black text-yellow-400">尚未選擇（請點擊圓桌頭像）</span>
+          </div>
+          <div class="flex gap-2 w-full sm:w-auto">
+            <button onclick="confirmHumanNightTarget()" id="btn-confirm-night" disabled
+              class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-yellow-500 disabled:bg-slate-700 disabled:text-slate-500 text-slate-950 font-black text-xs sm:text-sm transition shadow">
+              ${btnText}
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function updateConsoleSelectionUI() {
+      const label = document.getElementById('console-selected-label');
+      const btn = document.getElementById('btn-confirm-night') || document.getElementById('btn-confirm-vote') || document.getElementById('btn-confirm-hunter');
+      if (label) {
+        if (gameState.selectedTarget) {
+          const p = gameState.players.find(pl => pl.seat === gameState.selectedTarget);
+          label.textContent = `${p.seat}號 (${p.name})`;
+        } else {
+          label.textContent = '尚未選擇（請點擊圓桌頭像）';
+        }
+      }
+      if (btn) {
+        btn.disabled = !gameState.selectedTarget;
+      }
+    }
+
+    function confirmHumanNightTarget() {
+      if (!gameState.selectedTarget) return;
+      SoundFX.click();
+      const me = gameState.players.find(p => p.isHuman);
+      const target = gameState.players.find(p => p.seat === gameState.selectedTarget);
+
+      if (me.role === 'werewolf') {
+        gameState.nightActions.wolfTarget = target.seat;
+        addLog('private', `🐺 你與狼隊決定今晚襲擊 ${target.seat}號 (${target.name})。`);
+        resolveAllAINightActions();
+      } else if (me.role === 'guard') {
+        gameState.nightActions.guardTarget = target.seat;
+        gameState.nightActions.lastGuardTarget = target.seat;
+        addLog('private', `🛡️ 你今晚守護了 ${target.seat}號 (${target.name})。`);
+        resolveAllAINightActions();
+      } else if (me.role === 'seer') {
+        gameState.nightActions.seerTarget = target.seat;
+        const isWolf = (target.role === 'werewolf');
+        gameState.nightActions.seerResult = isWolf;
+        addLog('private', `🔮 你查驗了 ${target.seat}號 (${target.name})，結果係：【${isWolf ? '狼人 (查殺) 🐺' : '好人 (金水) ✨'}】`);
+
+        // 顯示查驗結果動畫並等待玩家確認
+        gameState.phase = 'seer_result';
+        renderConsoleMessage(`
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-3 animate-pop">
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">${isWolf ? '🐺' : '✨'}</span>
+              <div class="text-xs sm:text-sm">
+                查驗結果：<span class="font-bold text-white">${target.seat}號 (${target.name})</span> 嘅身份係
+                <span class="font-black px-2 py-0.5 rounded ${isWolf ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-slate-950'}">
+                  ${isWolf ? '狼人（查殺）' : '好人（金水）'}
+                </span>
+              </div>
+            </div>
+            <button onclick="resolveAllAINightActions()" class="w-full sm:w-auto px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs transition">
+              記低了，等待天亮 ➡️
+            </button>
+          </div>
+        `);
+      }
+    }
+
+    // 女巫專屬夜晚面板
+    function renderHumanWitchConsole() {
+      gameState.phase = 'night_action';
+      const me = gameState.players.find(p => p.isHuman);
+      const victimSeat = gameState.nightActions.wolfTarget;
+      const victim = gameState.players.find(p => p.seat === victimSeat);
+      const canSave = !gameState.nightActions.witchSaveUsed && victim && (gameState.day === 1 || victim.seat !== me.seat);
+      const canPoison = !gameState.nightActions.witchPoisonUsed;
+
+      const victimText = (!gameState.nightActions.witchSaveUsed && victim)
+        ? `今晚被狼人襲擊嘅係 <span class="text-rose-400 font-black">${victim.seat}號 (${victim.name})</span>。`
+        : (gameState.nightActions.witchSaveUsed ? '你已經用過解藥，無法得知今晚邊個被刀。' : '今晚無人被刀。');
+
+      setNarrator('🧪 女巫請睜眼！請決定係咪使用解藥或毒藥：', '每晚最多使用一瓶藥');
+      renderConsoleMessage(`
+        <div class="space-y-2.5">
+          <div class="text-xs sm:text-sm text-slate-200">${victimText}</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="witchUseSave()" ${!canSave ? 'disabled' : ''}
+              class="px-3.5 py-2 rounded-xl text-xs font-black transition ${canSave ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+              🧪 使用解藥 ${gameState.nightActions.witchSaveUsed ? '(已耗盡)' : ''}
+            </button>
+
+            <button onclick="witchUsePoison()" id="btn-confirm-night" ${!canPoison ? 'disabled' : ''}
+              class="px-3.5 py-2 rounded-xl text-xs font-black transition ${canPoison ? 'bg-purple-600 hover:bg-purple-500 text-white shadow' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+              ☠️ 毒殺已選目標 ${gameState.nightActions.witchPoisonUsed ? '(已耗盡)' : ''}
+            </button>
+
+            <button onclick="witchSkip()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold transition">
+              唔用藥，直接過
+            </button>
+          </div>
+          ${canPoison ? '<div class="text-[11px] text-purple-300">💡 如需使用毒藥，請先點擊圓桌上嘅目標頭像（目前：<span id="console-selected-label" class="font-bold text-yellow-300">未選</span>）再按「毒殺已選目標」。</div>' : ''}
+        </div>
+      `);
+    }
+
+    function witchUseSave() {
+      SoundFX.click();
+      gameState.nightActions.witchSaveUsed = true;
+      gameState.nightActions.witchSavedTonight = true;
+      addLog('private', `🧪 你使用了解藥，救起了 ${gameState.nightActions.wolfTarget}號。`);
+      resolveAllAINightActions();
+    }
+
+    function witchUsePoison() {
+      if (!gameState.selectedTarget) {
+        setNarrator('⚠️ 請先點擊圓桌上你想毒殺嘅玩家頭像！');
+        return;
+      }
+      SoundFX.click();
+      gameState.nightActions.witchPoisonUsed = true;
+      gameState.nightActions.witchPoisonTarget = gameState.selectedTarget;
+      addLog('private', `☠️ 你使用了毒藥，毒殺了 ${gameState.selectedTarget}號。`);
+      resolveAllAINightActions();
+    }
+
+    function witchSkip() {
+      SoundFX.click();
+      addLog('private', '🧪 你今晚選擇唔使用任何藥水。');
+      resolveAllAINightActions();
+    }
+
+    /* ==========================================================================
+       9. AI 夜晚智能決策與結算天亮
+       ========================================================================== */
+    function computeAIWolfKill() {
+      if (gameState.nightActions.wolfTarget !== null) return;
+      const aliveGoods = gameState.players.filter(p => p.alive && p.role !== 'werewolf');
+      if (aliveGoods.length === 0) return;
+
+      // 優先刀已跳出嘅真預言家，否則隨機揀高威脅玩家
+      const claimedSeers = gameState.knownClaims.seerClaims.map(c => c.seat);
+      const priorityTargets = aliveGoods.filter(p => claimedSeers.includes(p.seat));
+      const pool = priorityTargets.length > 0 ? priorityTargets : aliveGoods;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      gameState.nightActions.wolfTarget = chosen.seat;
+    }
+
+    function resolveAllAINightActions() {
+      gameState.selectedTarget = null;
+      renderRoundTable();
+
+      // 1. AI 狼人刀人 (如果人類唔係狼人)
+      computeAIWolfKill();
+
+      // 2. AI 預言家查驗 (如果存在且存活且非人類)
+      const aiSeer = gameState.players.find(p => p.alive && p.role === 'seer' && !p.isHuman);
+      if (aiSeer) {
+        // 尋找尚未查驗過嘅存活玩家
+        let claimRecord = gameState.knownClaims.seerClaims.find(c => c.seat === aiSeer.seat);
+        if (!claimRecord) {
+          claimRecord = { seat: aiSeer.seat, isReal: true, checks: [] };
+          gameState.knownClaims.seerClaims.push(claimRecord);
+        }
+        const checkedSeats = claimRecord.checks.map(ch => ch.target);
+        const candidates = gameState.players.filter(p => p.alive && p.seat !== aiSeer.seat && !checkedSeats.includes(p.seat));
+        if (candidates.length > 0) {
+          const target = candidates[Math.floor(Math.random() * candidates.length)];
+          claimRecord.checks.push({
+            target: target.seat,
+            isWolf: target.role === 'werewolf',
+            day: gameState.day
+          });
+        }
+      }
+
+      // 3. AI 守衛守護 (6人局且非人類)
+      const aiGuard = gameState.players.find(p => p.alive && p.role === 'guard' && !p.isHuman);
+      if (aiGuard) {
+        const candidates = gameState.players.filter(p => p.alive && p.seat !== gameState.nightActions.lastGuardTarget);
+        if (candidates.length > 0) {
+          // 優先守護跳預言家的人或自己
+          const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+          gameState.nightActions.guardTarget = chosen.seat;
+          gameState.nightActions.lastGuardTarget = chosen.seat;
+        }
+      }
+
+      // 4. AI 女巫用藥 (9人局且非人類)
+      const aiWitch = gameState.players.find(p => p.alive && p.role === 'witch' && !p.isHuman);
+      if (aiWitch) {
+        const victimSeat = gameState.nightActions.wolfTarget;
+        // 首夜大機率用解藥救人 (自救或救人)
+        if (!gameState.nightActions.witchSaveUsed && victimSeat) {
+          if (gameState.day === 1 || victimSeat === aiWitch.seat) {
+            gameState.nightActions.witchSaveUsed = true;
+            gameState.nightActions.witchSavedTonight = true;
+          }
+        } else if (!gameState.nightActions.witchPoisonUsed && gameState.day >= 2) {
+          // 第2天起，如果場上有確定的狼人，AI 女巫開毒
+          const wolves = gameState.players.filter(p => p.alive && p.role === 'werewolf');
+          if (wolves.length > 0 && Math.random() < 0.65) {
+            const poisonTarget = wolves[Math.floor(Math.random() * wolves.length)];
+            gameState.nightActions.witchPoisonUsed = true;
+            gameState.nightActions.witchPoisonTarget = poisonTarget.seat;
+          }
+        }
+      }
+
+      // 5. 結算夜晚死亡名單
+      enterDayAnnouncement();
+    }
+
+    /* ==========================================================================
+       10. 白天階段：公布死訊 -> 輪流發言 -> 放逐投票
+       ========================================================================== */
+    function enterDayAnnouncement() {
+      SoundFX.dayBell();
+      setDayNightVisual(false);
+      gameState.phase = 'day_announce';
+
+      const { wolfTarget, guardTarget, witchSavedTonight, witchPoisonTarget } = gameState.nightActions;
+      const deadList = []; // { seat, reason }
+
+      // 判定狼刀是否成功 (同守同救規則：守衛守護與女巫解藥同時作用於同一人時，奶穿導致死亡；否則任一可救活)
+      if (wolfTarget) {
+        const isGuarded = (wolfTarget === guardTarget);
+        const isSaved = witchSavedTonight;
+        if ((isGuarded && isSaved) || (!isGuarded && !isSaved)) {
+          deadList.push({ seat: wolfTarget, reason: 'wolf' });
+        }
+      }
+
+      // 判定女巫毒殺
+      if (witchPoisonTarget && !deadList.some(d => d.seat === witchPoisonTarget)) {
+        deadList.push({ seat: witchPoisonTarget, reason: 'poison' });
+      }
+
+      // 執行出局
+      deadList.sort((a, b) => a.seat - b.seat);
+      deadList.forEach(d => {
+        const p = gameState.players.find(pl => pl.seat === d.seat);
+        if (p) {
+          p.alive = false;
+          gameState.knownClaims.deadHistory.push({ day: gameState.day, seat: p.seat, reason: d.reason });
+        }
+      });
+
+      renderRoundTable();
+      renderNotesPanel();
+
+      let announceText = '';
+      if (deadList.length === 0) {
+        announceText = '🌅 天亮了！昨晚係【平安夜】，無人出局！';
+      } else {
+        SoundFX.death();
+        const names = deadList.map(d => {
+          const p = gameState.players.find(pl => pl.seat === d.seat);
+          return `${p.seat}號 (${p.name})`;
+        }).join('、');
+        announceText = `🌅 天亮了！昨晚出局嘅玩家係：【${names}】。`;
+      }
+
+      addLog('phase', `☀️ ─── 第 ${gameState.day} 天 · 白天 ───`);
+      addLog('system', announceText);
+      setNarrator(announceText, '準備進入白天發言');
+
+      // 檢查是否觸發獵人開槍 (僅限非被毒殺)
+      const deadHunter = deadList.find(d => {
+        const p = gameState.players.find(pl => pl.seat === d.seat);
+        return p && p.role === 'hunter' && d.reason !== 'poison';
+      });
+
+      if (deadHunter) {
+        safeTimeout(() => triggerHunterAbility(deadHunter.seat, () => {
+          if (!checkWinCondition()) startDayDiscussion(deadList);
+        }), 1600);
+        return;
+      }
+
+      if (checkWinCondition()) return;
+
+      // 首夜出局玩家有遺言
+      if (gameState.day === 1 && deadList.length > 0) {
+        const firstDead = gameState.players.find(p => p.seat === deadList[0].seat);
+        const lastWords = generateAILastWords(firstDead);
+        safeTimeout(() => {
+          showSpeechBubble(firstDead.seat, `【遺言】${lastWords}`);
+          addLog('speech', `💀 ${firstDead.seat}號 ${firstDead.name} (遺言)：${lastWords}`);
+          safeTimeout(() => {
+            hideSpeechBubble();
+            startDayDiscussion(deadList);
+          }, 3200);
+        }, 1400);
+      } else {
+        safeTimeout(() => startDayDiscussion(deadList), 1800);
+      }
+    }
+
+    function generateAILastWords(player) {
+      if (player.isHuman) return '我係好人呀！大家千祈唔好投錯人，跟緊真預言家走！';
+      if (player.role === 'seer') {
+        const claim = gameState.knownClaims.seerClaims.find(c => c.seat === player.seat);
+        if (claim && claim.checks.length > 0) {
+          const lastCheck = claim.checks[claim.checks.length - 1];
+          return `我係真預言家！昨晚我驗咗 ${lastCheck.target}號，佢係【${lastCheck.isWolf ? '查殺狼人' : '金水好人'}】！大家信我！`;
+        }
+        return '我係預言家呀，首夜就食刀真係慘，好人加油搵狼！';
+      }
+      if (player.role === 'werewolf') {
+        return '哎呀，我一張好人牌首夜就走咗，大家小心啲分析邊個帶節奏啦！';
+      }
+      return '我係一張純平民牌，幫好人擋咗一刀，大家加油捉出狼人！';
+    }
+
+    /* ==========================================================================
+       11. 依序發言系統 (AI 廣東話推理引擎 + 玩家互動輸入)
+       ========================================================================== */
+    function startDayDiscussion(deadList = []) {
+      gameState.phase = 'day_speak';
+      gameState.isPK = false;
+      gameState.pkCandidates = [];
+
+      // 決定發言順序 (從死訊下一位開始順時針)
+      const startSeat = deadList.length > 0 ? deadList[0].seat : Math.floor(Math.random() * gameState.playerCount) + 1;
+      const alivePlayers = gameState.players.filter(p => p.alive);
+      alivePlayers.sort((a, b) => {
+        const distA = (a.seat - startSeat + gameState.playerCount) % gameState.playerCount;
+        const distB = (b.seat - startSeat + gameState.playerCount) % gameState.playerCount;
+        return distA - distB;
+      });
+
+      gameState.speakQueue = alivePlayers.map(p => p.seat);
+      gameState.currentSpeakerIndex = 0;
+
+      // 準備 AI 預言家與悍跳狼的起跳邏輯
+      prepareAIDiscussionStrategies();
+
+      processNextSpeaker();
+    }
+
+    function prepareAIDiscussionStrategies() {
+      // 如果場上有 AI 狼人，且目前無人起跳預言家，首日有 65% 機率派出一名狼人「悍跳預言家」
+      const aliveWolves = gameState.players.filter(p => p.alive && p.role === 'werewolf' && !p.isHuman);
+      const alreadyClaimedWolf = gameState.knownClaims.seerClaims.some(c => !c.isReal);
+
+      if (gameState.day === 1 && aliveWolves.length > 0 && !alreadyClaimedWolf && Math.random() < 0.7) {
+        const jumpWolf = aliveWolves[0];
+        // 隨機發一張假金水給平民，或者發假查殺給真預言家
+        const realSeer = gameState.players.find(p => p.alive && p.role === 'seer');
+        const goods = gameState.players.filter(p => p.alive && p.role !== 'werewolf');
+        const fakeTarget = (realSeer && Math.random() < 0.5) ? realSeer : goods[Math.floor(Math.random() * goods.length)];
+        const fakeIsWolf = (fakeTarget.role === 'seer'); // 查殺真預言家！
+
+        gameState.knownClaims.seerClaims.push({
+          seat: jumpWolf.seat,
+          isReal: false,
+          checks: [{ target: fakeTarget.seat, isWolf: fakeIsWolf, day: 1 }]
+        });
+      }
+    }
+
+    function processNextSpeaker() {
+      if (gameState.currentSpeakerIndex >= gameState.speakQueue.length) {
+        hideSpeechBubble();
+        startVotingPhase();
+        return;
+      }
+
+      const speakerSeat = gameState.speakQueue[gameState.currentSpeakerIndex];
+      const speaker = gameState.players.find(p => p.seat === speakerSeat);
+
+      if (!speaker || !speaker.alive) {
+        gameState.currentSpeakerIndex++;
+        processNextSpeaker();
+        return;
+      }
+
+      setNarrator(`💬 目前輪到 【${speaker.seat}號 ${speaker.name}】 發言`, `發言進度 ${gameState.currentSpeakerIndex + 1}/${gameState.speakQueue.length}`);
+
+      if (speaker.isHuman) {
+        // 輪到人類玩家發言
+        gameState.players.forEach(p => p.speaking = (p.seat === speaker.seat));
+        renderRoundTable();
+        renderHumanSpeechConsole();
+      } else {
+        // AI 玩家自動生成廣東話發言
+        const speechText = generateAISpeech(speaker);
+        SoundFX.click();
+        showSpeechBubble(speaker.seat, speechText);
+        addLog('speech', `💬 ${speaker.seat}號 ${speaker.name}：${speechText}`);
+
+        renderConsoleMessage(`
+          <div class="flex items-center justify-between gap-3">
+            <div class="text-xs sm:text-sm text-sky-200 truncate">
+              正在聆聽 <span class="font-bold text-white">${speaker.seat}號 ${speaker.name}</span> 發言...
+            </div>
+            <button onclick="skipCurrentAISpeech()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-300 shrink-0 transition">
+              下一位 ⏭️
+            </button>
+          </div>
+        `);
+
+        safeTimeout(() => {
+          if (gameState.phase === 'day_speak' && gameState.speakQueue[gameState.currentSpeakerIndex] === speaker.seat) {
+            gameState.currentSpeakerIndex++;
+            processNextSpeaker();
+          }
+        }, 3200);
+      }
+    }
+
+    function skipCurrentAISpeech() {
+      SoundFX.click();
+      clearAllTimers();
+      gameState.currentSpeakerIndex++;
+      processNextSpeaker();
+    }
+
+    // 核心：廣東話 AI 邏輯發言生成器
+    function generateAISpeech(ai) {
+      const aliveOthers = gameState.players.filter(p => p.alive && p.seat !== ai.seat);
+      const randomOther = aliveOthers[Math.floor(Math.random() * aliveOthers.length)];
+      const seerClaims = gameState.knownClaims.seerClaims;
+
+      // 1. 真預言家發言邏輯
+      if (ai.role === 'seer') {
+        const myClaim = seerClaims.find(c => c.seat === ai.seat);
+        if (myClaim && myClaim.checks.length > 0) {
+          const latest = myClaim.checks[myClaim.checks.length - 1];
+          const targetP = gameState.players.find(p => p.seat === latest.target);
+          const rivalSeer = seerClaims.find(c => c.seat !== ai.seat);
+          let extra = rivalSeer ? ` ${rivalSeer.seat}號 係悍跳狼，大家千祈唔好信佢！` : ' 全場唯一真預言家，聽我歸票！';
+          if (latest.isWolf) {
+            return `我係真預言家！昨晚驗咗 ${targetP.seat}號，佢係【查殺狼人】！今日全票出 ${targetP.seat}號！${extra}`;
+          } else {
+            return `我起跳預言家！昨晚驗咗 ${targetP.seat}號，佢係【金水好人】。${extra}`;
+          }
+        }
+      }
+
+      // 2. 悍跳狼人發言邏輯
+      if (ai.role === 'werewolf') {
+        const fakeClaim = seerClaims.find(c => c.seat === ai.seat);
+        if (fakeClaim && fakeClaim.checks.length > 0) {
+          const latest = fakeClaim.checks[fakeClaim.checks.length - 1];
+          const targetP = gameState.players.find(p => p.seat === latest.target);
+          if (latest.isWolf) {
+            return `我先係真預言家！昨晚查殺咗 ${targetP.seat}號，佢面相好狼，今日唔出佢好人必輸！`;
+          } else {
+            return `我係預言家，昨晚摸咗 ${targetP.seat}號 係金水。其餘人發言我覺得 ${randomOther.seat}號 有啲古怪。`;
+          }
+        }
+        // 倒鉤或衝鋒狼發言
+        if (seerClaims.length >= 2) {
+          const fakeSeer = seerClaims.find(c => !c.isReal);
+          const realSeer = seerClaims.find(c => c.isReal);
+          if (fakeSeer && realSeer && Math.random() < 0.75) {
+            return `對比兩個預言家，我覺得 ${fakeSeer.seat}號 嘅心路歷程合理好多，${realSeer.seat}號 似係悍跳，我今日站邊 ${fakeSeer.seat}號！`;
+          }
+        }
+        const wolfExcuses = [
+          `我係一張純平民牌，聽落 ${randomOther.seat}號 發言好似喺度帶風向，大家留意下佢。`,
+          `昨晚${gameState.nightActions.wolfTarget ? '有人出局' : '平安夜'}，局勢仲未明朗，我先跟大隊投票，過！`,
+          `我覺得 ${randomOther.seat}號 講嘢閃閃縮縮，唔似好人，一陣投票我會重點考慮佢。`
+        ];
+        return wolfExcuses[Math.floor(Math.random() * wolfExcuses.length)];
+      }
+
+      // 3. 女巫 / 守衛 / 獵人 / 平民好人陣營推理發言
+      if (ai.role === 'witch' && gameState.nightActions.witchSavedTonight && gameState.day === 1) {
+        const savedSeat = gameState.nightActions.wolfTarget;
+        if (Math.random() < 0.5) {
+          return `我報個信息，昨晚我開藥救咗 ${savedSeat}號，佢係銀水好人，大家唔好錯投佢！`;
+        }
+      }
+
+      if (seerClaims.length >= 2) {
+        const s1 = seerClaims[0];
+        const s2 = seerClaims[1];
+        const chosen = Math.random() < 0.65 ? seerClaims.find(c => c.isReal) || s1 : s2;
+        const other = chosen.seat === s1.seat ? s2 : s1;
+        return `場上有 ${s1.seat}號 同 ${s2.seat}號 對跳預言家。我聽落 ${chosen.seat}號 邏輯清晰啲，我暫時信 ${chosen.seat}號，懷疑 ${other.seat}號 係狼！`;
+      } else if (seerClaims.length === 1) {
+        const s = seerClaims[0];
+        return `目前得 ${s.seat}號 單邊起跳預言家，既然無人對跳，我今日跟住 ${s.seat}號 嘅驗人方向投票！`;
+      }
+
+      // 根據性格給出不同口吻
+      const styleLines = {
+        '激進帶節奏': `唔好浪費時間啦！我覺得 ${randomOther.seat}號 表情同發言都好有問題，今日直接票佢出局試下水溫！`,
+        '冷靜邏輯流': `我係好人牌。從目前座位同資訊睇，資訊量仲唔夠，建議大家唔好亂跟風，重點聽後置位發言。`,
+        '直覺敏銳型': `我第六感覺得 ${randomOther.seat}號 今日有啲緊張，好似有嘢隱瞞緊咁，大家點睇？`,
+        '跟風滑水型': `我係平民呀，冇咩特別視角，聽大家點分析我一陣就跟大隊投票啦，過！`
+      };
+      return styleLines[ai.persona.style] || `我係一張好人牌，目前局勢仲要再觀察下，暫時覺得 ${randomOther.seat}號 稍微可疑，過。`;
+    }
+
+    // 人類玩家發言控制台 (含快捷廣東話標籤 + 自由輸入)
+    function renderHumanSpeechConsole() {
+      const me = gameState.players.find(p => p.isHuman);
+      const aliveOthers = gameState.players.filter(p => p.alive && p.seat !== me.seat);
+      const sampleTarget = aliveOthers[0] ? aliveOthers[0].seat : 1;
+
+      const quickTags = [
+        { label: '🧑‍🌾 我係好人，過', text: '我係一張好人牌，目前資訊唔多，聽後面發言再決定點投，過！' },
+        { label: '🔮 起跳預言家', text: `我起跳預言家！昨晚我驗咗 ${sampleTarget}號，大家可以信我跟我節奏！` },
+        { label: `👀 懷疑 ${sampleTarget}號`, text: `我覺得 ${sampleTarget}號 發言好有問題，邏輯講唔通，一陣投票我會投佢！` },
+        { label: '🤝 跟大隊投票', text: '我同意前面好人嘅分析，今日大家集中票型，唔好分票！' }
+      ];
+
+      renderConsoleMessage(`
+        <div class="space-y-2">
+          <div class="flex flex-wrap gap-1.5">
+            ${quickTags.map((t, idx) => `
+              <button onclick="fillQuickSpeech(${idx})" data-speech="${t.text}" id="quick-tag-${idx}"
+                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-900/70 border border-sky-500/30 text-[11px] text-sky-200 transition">
+                ${t.label}
+              </button>
+            `).join('')}
+          </div>
+          <div class="flex gap-2">
+            <input id="human-speech-input" type="text" maxlength="80" placeholder="輸入你嘅廣東話分析發言（或點擊上方快捷標籤）..."
+              onkeydown="if(event.key==='Enter') submitHumanSpeech()"
+              class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-sky-400/50 focus:border-sky-400 focus:outline-none text-xs sm:text-sm text-white" />
+            <button onclick="submitHumanSpeech()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs sm:text-sm shrink-0 transition">
+              發送發言
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function fillQuickSpeech(idx) {
+      SoundFX.click();
+      const btn = document.getElementById(`quick-tag-${idx}`);
+      const input = document.getElementById('human-speech-input');
+      if (btn && input) {
+        input.value = btn.getAttribute('data-speech');
+        input.focus();
+      }
+    }
+
+    function submitHumanSpeech() {
+      const input = document.getElementById('human-speech-input');
+      const text = (input.value || '').trim() || '我係好人牌，暫時無特別發現，過！';
+      SoundFX.click();
+
+      const me = gameState.players.find(p => p.isHuman);
+      // 如果玩家發言提到「預言家」，系統也記錄下來讓 AI 知道有人起跳
+      if (text.includes('預言家') && !gameState.knownClaims.seerClaims.some(c => c.seat === me.seat)) {
+        gameState.knownClaims.seerClaims.push({
+          seat: me.seat,
+          isReal: (me.role === 'seer'),
+          checks: []
+        });
+      }
+
+      showSpeechBubble(me.seat, text);
+      addLog('speech', `💬 ${me.seat}號 ${me.name} (你)：${text}`);
+
+      gameState.currentSpeakerIndex++;
+      safeTimeout(() => {
+        processNextSpeaker();
+      }, 1500);
+    }
+
+    /* ==========================================================================
+       12. 放逐投票階段與平票處理
+       ========================================================================== */
+    function startVotingPhase() {
+      gameState.phase = 'day_vote';
+      gameState.selectedTarget = null;
+      gameState.votes = {};
+      gameState.players.forEach(p => p.votesReceived = 0);
+      renderRoundTable();
+
+      const me = gameState.players.find(p => p.isHuman);
+      const pkNote = gameState.isPK ? `（平票 PK 投票：僅可投給 ${gameState.pkCandidates.join('號、')}號）` : '';
+
+      setNarrator(`🗳️ 發言結束！進入放逐投票階段 ${pkNote}`, '點擊圓桌頭像選擇放逐目標');
+      addLog('system', `🗳️ 開始放逐投票${pkNote}。`);
+
+      if (!me.alive) {
+        renderConsoleMessage('<div class="text-xs sm:text-sm text-slate-300 text-center">💀 你已出局，正在等待存活玩家完成投票...</div>');
+        safeTimeout(() => tallyVotes(null), 1500);
+        return;
+      }
+
+      renderConsoleMessage(`
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm text-slate-200">
+            投票目標：<span id="console-selected-label" class="font-black text-rose-400">尚未選擇（點擊圓桌頭像）</span>
+          </div>
+          <div class="flex gap-2 w-full sm:w-auto">
+            <button onclick="submitHumanVote(0)" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs transition">
+              棄票
+            </button>
+            <button onclick="submitHumanVote(gameState.selectedTarget)" id="btn-confirm-vote" disabled
+              class="flex-1 sm:flex-initial px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-black text-xs sm:text-sm transition shadow">
+              確認投票放逐
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function submitHumanVote(targetSeat) {
+      if (targetSeat !== 0 && !targetSeat) return;
+      if (gameState.isPK && targetSeat !== 0 && !gameState.pkCandidates.includes(targetSeat)) {
+        setNarrator(`⚠️ PK 輪次只能投票給平票玩家：${gameState.pkCandidates.join('號、')}號！`);
+        return;
+      }
+
+      SoundFX.vote();
+      const me = gameState.players.find(p => p.isHuman);
+      tallyVotes({ voter: me.seat, target: targetSeat });
+    }
+
+    function tallyVotes(humanVoteObj) {
+      const alivePlayers = gameState.players.filter(p => p.alive);
+      const voteRecords = [];
+
+      if (humanVoteObj) {
+        gameState.votes[humanVoteObj.voter] = humanVoteObj.target;
+      }
+
+      // AI 玩家智能投票邏輯
+      alivePlayers.forEach(ai => {
+        if (ai.isHuman) return;
+        const target = computeAIVoteTarget(ai);
+        gameState.votes[ai.seat] = target;
+      });
+
+      // 統計票數並整理明細
+      const voteCounts = {};
+      alivePlayers.forEach(voter => {
+        const targetSeat = gameState.votes[voter.seat] || 0;
+        if (targetSeat > 0) {
+          voteCounts[targetSeat] = (voteCounts[targetSeat] || 0) + 1;
+          const targetPlayer = gameState.players.find(p => p.seat === targetSeat);
+          if (targetPlayer) targetPlayer.votesReceived++;
+          voteRecords.push(`${voter.seat}號 ➔ ${targetSeat}號`);
+        } else {
+          voteRecords.push(`${voter.seat}號 ➔ 棄票`);
+        }
+      });
+
+      gameState.selectedTarget = null;
+      renderRoundTable();
+
+      const detailStr = voteRecords.join(' ｜ ');
+      addLog('vote', `📊 投票明細：${detailStr}`);
+
+      // 找出最高票
+      let maxVotes = 0;
+      let topSeats = [];
+      Object.entries(voteCounts).forEach(([seatStr, count]) => {
+        const s = parseInt(seatStr, 10);
+        if (count > maxVotes) {
+          maxVotes = count;
+          topSeats = [s];
+        } else if (count === maxVotes) {
+          topSeats.push(s);
+        }
+      });
+
+      // 顯示投票結果面板
+      if (maxVotes === 0) {
+        setNarrator('⚖️ 全員棄票！今日無人被放逐，即將進入夜晚。');
+        addLog('system', '⚖️ 全員棄票，無人出局。');
+        renderConsoleMessage(`<div class="text-xs text-slate-300">${detailStr}</div>`);
+        safeTimeout(() => advanceToNextNight(), 2600);
+        return;
+      }
+
+      if (topSeats.length > 1 && !gameState.isPK) {
+        // 首次平票 -> 進入 PK 再次投票
+        gameState.isPK = true;
+        gameState.pkCandidates = topSeats;
+        const pkText = `⚖️ 出現平票！【${topSeats.map(s => s + '號').join('、')}】同得 ${maxVotes} 票，進入 PK 投票！`;
+        setNarrator(pkText);
+        addLog('system', pkText);
+        renderConsoleMessage(`<div class="text-xs text-amber-200">${detailStr}</div>`);
+        safeTimeout(() => startVotingPhase(), 2600);
+        return;
+      }
+
+      if (topSeats.length > 1 && gameState.isPK) {
+        // PK 依然平票 -> 平安日無人出局
+        setNarrator('⚖️ PK 再次平票！今日無人被放逐，即將天黑。');
+        addLog('system', '⚖️ PK 再次平票，今日無人出局。');
+        renderConsoleMessage(`<div class="text-xs text-slate-300">${detailStr}</div>`);
+        safeTimeout(() => advanceToNextNight(), 2600);
+        return;
+      }
+
+      // 單一最高票者被放逐
+      const banishedSeat = topSeats[0];
+      const banished = gameState.players.find(p => p.seat === banishedSeat);
+      banished.alive = false;
+      SoundFX.death();
+      renderRoundTable();
+      renderNotesPanel();
+
+      const banishMsg = `🔨 投票結果：【${banished.seat}號 ${banished.name}】以 ${maxVotes} 票被放逐出局！`;
+      setNarrator(banishMsg);
+      addLog('system', banishMsg);
+      renderConsoleMessage(`<div class="text-xs text-slate-300">投票統計：${detailStr}</div>`);
+
+      // 檢查獵人發動技能
+      if (banished.role === 'hunter') {
+        safeTimeout(() => triggerHunterAbility(banished.seat, () => {
+          if (!checkWinCondition()) advanceToNextNight();
+        }), 2200);
+        return;
+      }
+
+      if (checkWinCondition()) return;
+
+      // 放逐遺言
+      const lastWords = generateAILastWords(banished);
+      safeTimeout(() => {
+        showSpeechBubble(banished.seat, `【放逐遺言】${lastWords}`);
+        addLog('speech', `🔨 ${banished.seat}號 ${banished.name} (遺言)：${lastWords}`);
+        safeTimeout(() => {
+          hideSpeechBubble();
+          advanceToNextNight();
+        }, 3000);
+      }, 1800);
+    }
+
+    function computeAIVoteTarget(ai) {
+      let candidates = gameState.players.filter(p => p.alive && p.seat !== ai.seat);
+      if (gameState.isPK) {
+        candidates = candidates.filter(p => gameState.pkCandidates.includes(p.seat));
+        if (candidates.length === 0) return 0;
+        return candidates[Math.floor(Math.random() * candidates.length)].seat;
+      }
+
+      // 狼人不會投隊友（除非隊友已暴露且大勢已去），優先投真預言家或好人
+      if (ai.role === 'werewolf') {
+        const nonWolves = candidates.filter(p => p.role !== 'werewolf');
+        const realSeer = nonWolves.find(p => p.role === 'seer');
+        if (realSeer && Math.random() < 0.75) return realSeer.seat;
+        if (nonWolves.length > 0) return nonWolves[Math.floor(Math.random() * nonWolves.length)].seat;
+      }
+
+      // 真預言家必投自己驗出嘅查殺狼人或對跳狼
+      if (ai.role === 'seer') {
+        const myClaim = gameState.knownClaims.seerClaims.find(c => c.seat === ai.seat);
+        if (myClaim) {
+          const foundWolf = myClaim.checks.find(ch => ch.isWolf && candidates.some(c => c.seat === ch.target));
+          if (foundWolf) return foundWolf.target;
+        }
+        const rival = gameState.knownClaims.seerClaims.find(c => c.seat !== ai.seat && candidates.some(cand => cand.seat === c.seat));
+        if (rival) return rival.seat;
+      }
+
+      // 好人陣營：若有查殺資訊或對跳預言家，優先喺對跳狼同狼人之間投票
+      const wolvesInCand = candidates.filter(p => p.role === 'werewolf');
+      if (wolvesInCand.length > 0 && Math.random() < 0.55) {
+        return wolvesInCand[Math.floor(Math.random() * wolvesInCand.length)].seat;
+      }
+
+      return candidates[Math.floor(Math.random() * candidates.length)].seat;
+    }
+
+    function advanceToNextNight() {
+      hideSpeechBubble();
+      gameState.day++;
+      SoundFX.nightHowl();
+      startNightPhase();
+    }
+
+    /* ==========================================================================
+       13. 獵人開槍技能系統
+       ========================================================================== */
+    function triggerHunterAbility(hunterSeat, callback) {
+      const hunter = gameState.players.find(p => p.seat === hunterSeat);
+      addLog('system', `🔫 【${hunter.seat}號 ${hunter.name}】翻牌亮出獵人身份，發動開槍技能！`);
+
+      if (hunter.isHuman) {
+        gameState.phase = 'hunter_shot';
+        gameState.selectedTarget = null;
+        setNarrator('🔫 你係獵人！出局前可以開槍帶走場上一名玩家！', '點擊圓桌頭像選擇開槍目標');
+
+        window._hunterCallback = callback;
+        renderConsoleMessage(`
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="text-xs sm:text-sm text-orange-200">
+              開槍目標：<span id="console-selected-label" class="font-black text-yellow-400">尚未選擇（請點擊圓桌頭像）</span>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="executeHunterShot(0)" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200">壓槍不開</button>
+              <button onclick="executeHunterShot(gameState.selectedTarget)" id="btn-confirm-hunter" disabled
+                class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs transition">
+                🔫 開槍帶走
+              </button>
+            </div>
+          </div>
+        `);
+      } else {
+        // AI 獵人自動開槍帶走最可疑嘅狼人
+        const aliveCandidates = gameState.players.filter(p => p.alive);
+        const wolves = aliveCandidates.filter(p => p.role === 'werewolf');
+        const target = (wolves.length > 0 && Math.random() < 0.7)
+          ? wolves[Math.floor(Math.random() * wolves.length)]
+          : aliveCandidates[Math.floor(Math.random() * aliveCandidates.length)];
+
+        if (target) {
+          target.alive = false;
+          SoundFX.death();
+          renderRoundTable();
+          renderNotesPanel();
+          const msg = `💥 獵人 ${hunter.seat}號 開槍帶走了 【${target.seat}號 ${target.name}】！`;
+          setNarrator(msg);
+          addLog('system', msg);
+        }
+        safeTimeout(() => callback(), 2200);
+      }
+    }
+
+    function executeHunterShot(targetSeat) {
+      SoundFX.death();
+      if (targetSeat && targetSeat > 0) {
+        const target = gameState.players.find(p => p.seat === targetSeat);
+        if (target) {
+          target.alive = false;
+          renderRoundTable();
+          renderNotesPanel();
+          const msg = `💥 你發動獵人技能，開槍帶走了 【${target.seat}號 ${target.name}】！`;
+          setNarrator(msg);
+          addLog('system', msg);
+        }
+      } else {
+        addLog('system', '🔫 你選擇了壓槍不開。');
+      }
+      gameState.selectedTarget = null;
+      if (window._hunterCallback) {
+        const cb = window._hunterCallback;
+        window._hunterCallback = null;
+        safeTimeout(() => cb(), 1500);
+      }
+    }
+
+    /* ==========================================================================
+       14. 勝負判定與華麗結算畫面
+       ========================================================================== */
+    function checkWinCondition() {
+      const aliveWolves = gameState.players.filter(p => p.alive && p.role === 'werewolf').length;
+      const aliveVillagers = gameState.players.filter(p => p.alive && p.role === 'villager').length;
+      const aliveGods = gameState.players.filter(p => p.alive && p.role !== 'werewolf' && p.role !== 'villager').length;
+
+      let winner = null;
+      let reason = '';
+
+      if (aliveWolves === 0) {
+        winner = 'good';
+        reason = '所有狼人已被放逐或擊殺，村莊迎來黎明曙光！';
+      } else if (aliveVillagers === 0 || aliveGods === 0) {
+        winner = 'wolf';
+        reason = aliveVillagers === 0
+          ? '所有平民已被屠殺殆盡，狼人成功佔領村莊！'
+          : '所有神職人員已全部陣亡，狼人陣營大獲全勝！';
+      }
+
+      if (!winner) return false;
+
+      gameState.active = false;
+      gameState.phase = 'gameover';
+      hideSpeechBubble();
+      renderRoundTable();
+      SoundFX.win();
+
+      addLog('system', `🏆 遊戲結束！${winner === 'good' ? '好人陣營勝利！' : '狼人陣營勝利！'}（${reason}）`);
+
+      // 填充結算視窗
+      const titleEl = document.getElementById('winner-title');
+      if (winner === 'good') {
+        document.getElementById('winner-trophy').textContent = '🏆';
+        titleEl.textContent = '好人陣營 · 榮耀勝利！';
+        titleEl.className = 'text-2xl sm:text-3xl font-black text-yellow-400';
+      } else {
+        document.getElementById('winner-trophy').textContent = '🐺';
+        titleEl.textContent = '狼人陣營 · 暗夜制霸！';
+        titleEl.className = 'text-2xl sm:text-3xl font-black text-rose-500';
+      }
+      document.getElementById('winner-reason').textContent = reason;
+
+      // 選出 MVP (勝方存活玩家或人類玩家)
+      const winnersList = gameState.players.filter(p => (winner === 'good' ? p.role !== 'werewolf' : p.role === 'werewolf'));
+      const mvp = winnersList.find(p => p.isHuman && p.alive) || winnersList.find(p => p.alive) || winnersList[0];
+      document.getElementById('mvp-player-name').textContent = `${mvp.seat}號 ${mvp.name} (${ROLE_META[mvp.role].name})`;
+      document.getElementById('mvp-desc').textContent = winner === 'good'
+        ? '關鍵邏輯推理，成功識破狼人偽裝！'
+        : '完美潛伏與誤導，帶領狼隊屠邊成功！';
+
+      // 公開所有玩家身份
+      const grid = document.getElementById('final-roles-grid');
+      grid.innerHTML = gameState.players.map(p => {
+        const meta = ROLE_META[p.role];
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-900/90 border ${p.isHuman ? 'border-yellow-400' : 'border-slate-700'} flex items-center justify-between">
+            <div class="min-w-0">
+              <div class="text-xs font-black text-white truncate">${p.seat}號 ${p.name} ${p.isHuman ? '(你)' : ''}</div>
+              <div class="text-[10px] text-slate-400">${p.alive ? '🟢 存活到最後' : '💀 已出局'}</div>
+            </div>
+            <span class="text-xs font-black px-2 py-0.5 rounded border ${meta.bgBadge} shrink-0">${meta.name}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('gameover-modal').classList.remove('hidden');
+      renderConsoleMessage(`
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-bold text-yellow-400">🏁 本局已結束，你可以查看復盤或開啟新一局。</span>
+          <button onclick="document.getElementById('gameover-modal').classList.remove('hidden')" class="px-4 py-2 rounded-xl bg-yellow-500 text-slate-950 font-black text-xs">
+            查看結算榜
+          </button>
+        </div>
+      `);
+
+      return true;
+    }
+
+    function closeGameOverModal() {
+      SoundFX.click();
+      document.getElementById('gameover-modal').classList.add('hidden');
+    }
+
+    /* ==========================================================================
+       15. 右側遊戲日誌與筆記本標記功能
+       ========================================================================== */
+    function renderConsoleMessage(html) {
+      document.getElementById('console-content').innerHTML = html;
+    }
+
+    function addLog(type, text) {
+      const panel = document.getElementById('tab-panel-log');
+      const div = document.createElement('div');
+
+      const styles = {
+        phase: 'text-center font-black text-yellow-400/90 py-1.5 bg-yellow-500/10 rounded-lg border border-yellow-500/20',
+        system: 'p-2 rounded-lg bg-slate-900/90 border border-slate-700/80 text-slate-200 font-medium',
+        private: 'p-2 rounded-lg bg-indigo-950/80 border border-indigo-500/40 text-indigo-200',
+        speech: 'p-2 rounded-lg bg-slate-800/70 border-l-2 border-sky-400 text-slate-100 leading-relaxed',
+        vote: 'p-2 rounded-lg bg-rose-950/40 border border-rose-500/30 text-rose-200 text-[11px]'
+      };
+
+      div.className = styles[type] || styles.system;
+      div.textContent = text;
+      panel.appendChild(div);
+      panel.scrollTop = panel.scrollHeight;
+    }
+
+    function switchRightTab(tab) {
+      SoundFX.click();
+      const logBtn = document.getElementById('tab-btn-log');
+      const noteBtn = document.getElementById('tab-btn-notes');
+      const logPanel = document.getElementById('tab-panel-log');
+      const notePanel = document.getElementById('tab-panel-notes');
+
+      if (tab === 'log') {
+        logBtn.className = 'flex-1 py-2.5 text-xs font-black text-yellow-400 border-b-2 border-yellow-400 transition';
+        noteBtn.className = 'flex-1 py-2.5 text-xs font-bold text-slate-400 hover:text-slate-200 transition';
+        logPanel.classList.remove('hidden');
+        notePanel.classList.add('hidden');
+      } else {
+        noteBtn.className = 'flex-1 py-2.5 text-xs font-black text-yellow-400 border-b-2 border-yellow-400 transition';
+        logBtn.className = 'flex-1 py-2.5 text-xs font-bold text-slate-400 hover:text-slate-200 transition';
+        notePanel.classList.remove('hidden');
+        logPanel.classList.add('hidden');
+      }
+    }
+
+    function renderNotesPanel() {
+      const list = document.getElementById('player-notes-list');
+      const tags = ['狼人', '預言家', '金水', '好人', '神職', ''];
+
+      list.innerHTML = gameState.players.map(p => {
+        if (p.isHuman) return '';
+        return `
+          <div class="p-2 rounded-xl bg-slate-900/90 border border-slate-700/80 flex flex-col gap-1.5 ${!p.alive ? 'opacity-50' : ''}">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-white">${p.seat}號 ${p.name}</span>
+              <span class="text-[10px] text-slate-400">${p.alive ? '存活' : '已出局'}</span>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${tags.map(t => {
+                const active = (p.note === t);
+                const label = t === '' ? '清除' : t;
+                return `<button onclick="setPlayerNote(${p.seat}, '${t}')"
+                  class="px-2 py-0.5 rounded text-[10px] font-bold border transition ${active ? 'bg-yellow-500 text-slate-950 border-yellow-300' : 'bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-500'}">
+                  ${label}
+                </button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setPlayerNote(seat, noteText) {
+      SoundFX.click();
+      const p = gameState.players.find(pl => pl.seat === seat);
+      if (p) {
+        p.note = noteText;
+        renderNotesPanel();
+        renderRoundTable();
+      }
+    }
+
+    // 啟動初始化
+    window.addEventListener('DOMContentLoaded', initLobby);
+  </script>
+</body>
+</html>
